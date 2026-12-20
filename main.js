@@ -1516,7 +1516,14 @@
     });
     window.addEventListener(
       "scroll",
-      () => {
+      (event) => {
+        if (
+          event.target instanceof Node &&
+          (el.timezonePopover.contains(event.target) ||
+            el.pickerPopover.contains(event.target))
+        ) {
+          return;
+        }
         positionTimeZonePopover();
         positionPopover();
       },

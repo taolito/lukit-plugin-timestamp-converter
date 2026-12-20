@@ -1,12 +1,18 @@
 {
   "name": "lukit-plugin-timestamp-converter",
   "version": "0.1.0",
+  "description": "Windows 11 Fluent Design 风格的 Lukit 高精度时间戳转换插件",
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "node scripts/sync-sdk.mjs --silent",
+    "sync-sdk": "node scripts/sync-sdk.mjs",
     "dev": "node scripts/dev.mjs",
     "link": "node scripts/dev.mjs --once",
     "unlink": "node scripts/dev.mjs --unlink",
-    "pack": "node scripts/pack.mjs"
+    "pack": "node scripts/sync-sdk.mjs --silent && node scripts/pack.mjs"
+  },
+  "dependencies": {
+    "@taolito/lukit-plugin-sdk": "^0.1.0"
   }
 }
