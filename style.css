@@ -1,0 +1,1115 @@
+/* ==========================================================================
+   Lukit · 时间戳转换 — Windows 11 Fluent Design (WinUI 3 / Fluent 2)
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Mica / Surface tokens (Light) */
+  --bg-base: #f3f3f3;
+  --bg-ambient-1: rgba(0, 120, 212, 0.08);
+  --bg-ambient-2: rgba(96, 205, 255, 0.12);
+  --card-bg: rgba(255, 255, 255, 0.76);
+  --card-bg-hover: rgba(255, 255, 255, 0.88);
+  --card-border: rgba(0, 0, 0, 0.075);
+  --card-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 0.5px 1.5px rgba(0, 0, 0, 0.04);
+
+  /* Controls & Inputs (Light) */
+  --control-bg: rgba(255, 255, 255, 0.78);
+  --control-bg-hover: rgba(249, 249, 249, 0.94);
+  --control-bg-active: rgba(243, 243, 243, 0.98);
+  --control-border: rgba(0, 0, 0, 0.09);
+  --control-border-bottom: rgba(0, 0, 0, 0.42);
+  --input-bg: rgba(255, 255, 255, 0.82);
+  --input-bg-hover: rgba(252, 252, 252, 0.96);
+  --input-bg-focus: #ffffff;
+
+  /* Segmented control (Light) */
+  --seg-track-bg: rgba(0, 0, 0, 0.045);
+  --seg-active-bg: rgba(255, 255, 255, 0.96);
+  --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.05);
+
+  /* Output / Copy surface (Light) */
+  --result-bg: rgba(249, 249, 249, 0.72);
+  --result-bg-hover: rgba(255, 255, 255, 0.95);
+  --result-border: rgba(0, 0, 0, 0.08);
+  --result-border-hover: rgba(0, 103, 192, 0.36);
+
+  /* Popover / Flyout (Light) */
+  --flyout-bg: rgba(252, 252, 252, 0.94);
+  --flyout-border: rgba(0, 0, 0, 0.1);
+  --flyout-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+
+  /* Text & Accent (Light) */
+  --text-primary: #1a1a1a;
+  --text-secondary: #5c5c5c;
+  --text-tertiary: #767676;
+  --accent: #0067c0;
+  --accent-hover: #005ba8;
+  --accent-text-on: #ffffff;
+  --accent-soft-bg: rgba(0, 103, 192, 0.1);
+  --accent-soft-bg-hover: rgba(0, 103, 192, 0.16);
+  --accent-ring: rgba(0, 103, 192, 0.25);
+
+  /* Semantic */
+  --live-green: #0f7b0f;
+  --paused-amber: #9d5d00;
+  --error-text: #c42b1c;
+  --error-bg: rgba(196, 43, 28, 0.07);
+  --error-border: rgba(196, 43, 28, 0.35);
+
+  /* Toast */
+  --toast-bg: rgba(32, 32, 32, 0.92);
+  --toast-text: #ffffff;
+  --toast-border: rgba(255, 255, 255, 0.12);
+
+  /* Blur */
+  --surface-blur: 24px;
+
+  /* Fonts */
+  --font-ui: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg-base: #202020;
+    --bg-ambient-1: rgba(96, 205, 255, 0.08);
+    --bg-ambient-2: rgba(0, 120, 212, 0.12);
+    --card-bg: rgba(43, 43, 43, 0.72);
+    --card-bg-hover: rgba(50, 50, 50, 0.8);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), 0 0.5px 1.5px rgba(0, 0, 0, 0.18);
+
+    --control-bg: rgba(255, 255, 255, 0.06);
+    --control-bg-hover: rgba(255, 255, 255, 0.095);
+    --control-bg-active: rgba(255, 255, 255, 0.04);
+    --control-border: rgba(255, 255, 255, 0.09);
+    --control-border-bottom: rgba(255, 255, 255, 0.54);
+    --input-bg: rgba(255, 255, 255, 0.055);
+    --input-bg-hover: rgba(255, 255, 255, 0.08);
+    --input-bg-focus: rgba(30, 30, 30, 0.92);
+
+    --seg-track-bg: rgba(0, 0, 0, 0.26);
+    --seg-active-bg: rgba(255, 255, 255, 0.12);
+    --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.09);
+
+    --result-bg: rgba(255, 255, 255, 0.042);
+    --result-bg-hover: rgba(255, 255, 255, 0.085);
+    --result-border: rgba(255, 255, 255, 0.085);
+    --result-border-hover: rgba(96, 205, 255, 0.45);
+
+    --flyout-bg: rgba(44, 44, 44, 0.94);
+    --flyout-border: rgba(255, 255, 255, 0.11);
+    --flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
+
+    --text-primary: #f5f5f5;
+    --text-secondary: #c4c4c4;
+    --text-tertiary: #929292;
+    --accent: #60cdff;
+    --accent-hover: #7ad5ff;
+    --accent-text-on: #001a29;
+    --accent-soft-bg: rgba(96, 205, 255, 0.14);
+    --accent-soft-bg-hover: rgba(96, 205, 255, 0.22);
+    --accent-ring: rgba(96, 205, 255, 0.32);
+
+    --live-green: #6ccb5f;
+    --paused-amber: #fce100;
+    --error-text: #ff99a4;
+    --error-bg: rgba(255, 153, 164, 0.1);
+    --error-border: rgba(255, 153, 164, 0.36);
+
+    --toast-bg: rgba(54, 54, 54, 0.95);
+    --toast-text: #ffffff;
+    --toast-border: rgba(255, 255, 255, 0.14);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-base: #202020;
+  --bg-ambient-1: rgba(96, 205, 255, 0.08);
+  --bg-ambient-2: rgba(0, 120, 212, 0.12);
+  --card-bg: rgba(43, 43, 43, 0.72);
+  --card-bg-hover: rgba(50, 50, 50, 0.8);
+  --card-border: rgba(255, 255, 255, 0.08);
+  --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.22), 0 0.5px 1.5px rgba(0, 0, 0, 0.18);
+
+  --control-bg: rgba(255, 255, 255, 0.06);
+  --control-bg-hover: rgba(255, 255, 255, 0.095);
+  --control-bg-active: rgba(255, 255, 255, 0.04);
+  --control-border: rgba(255, 255, 255, 0.09);
+  --control-border-bottom: rgba(255, 255, 255, 0.54);
+  --input-bg: rgba(255, 255, 255, 0.055);
+  --input-bg-hover: rgba(255, 255, 255, 0.08);
+  --input-bg-focus: rgba(30, 30, 30, 0.92);
+
+  --seg-track-bg: rgba(0, 0, 0, 0.26);
+  --seg-active-bg: rgba(255, 255, 255, 0.12);
+  --seg-active-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.09);
+
+  --result-bg: rgba(255, 255, 255, 0.042);
+  --result-bg-hover: rgba(255, 255, 255, 0.085);
+  --result-border: rgba(255, 255, 255, 0.085);
+  --result-border-hover: rgba(96, 205, 255, 0.45);
+
+  --flyout-bg: rgba(44, 44, 44, 0.94);
+  --flyout-border: rgba(255, 255, 255, 0.11);
+  --flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
+
+  --text-primary: #f5f5f5;
+  --text-secondary: #c4c4c4;
+  --text-tertiary: #929292;
+  --accent: #60cdff;
+  --accent-hover: #7ad5ff;
+  --accent-text-on: #001a29;
+  --accent-soft-bg: rgba(96, 205, 255, 0.14);
+  --accent-soft-bg-hover: rgba(96, 205, 255, 0.22);
+  --accent-ring: rgba(96, 205, 255, 0.32);
+
+  --live-green: #6ccb5f;
+  --paused-amber: #fce100;
+  --error-text: #ff99a4;
+  --error-bg: rgba(255, 153, 164, 0.1);
+  --error-border: rgba(255, 153, 164, 0.36);
+
+  --toast-bg: rgba(54, 54, 54, 0.95);
+  --toast-text: #ffffff;
+  --toast-border: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-material="acrylic"] {
+  --surface-blur: 32px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--bg-base);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.mica-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(64% 56% at 12% 4%, var(--bg-ambient-1), transparent 72%),
+    radial-gradient(58% 52% at 92% 96%, var(--bg-ambient-2), transparent 74%);
+}
+
+/* ==========================================================================
+   Main Container
+   ========================================================================== */
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 18px 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ==========================================================================
+   Top Global Control Bar
+   ========================================================================== */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 2px 2px 4px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.global-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Segmented Control */
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 8px;
+  background: var(--seg-track-bg);
+  border: 1px solid var(--card-border);
+}
+
+.seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.seg-btn:hover:not(.active) {
+  color: var(--text-primary);
+  background: var(--control-bg-hover);
+}
+
+.seg-btn.active {
+  background: var(--seg-active-bg);
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: var(--seg-active-shadow);
+}
+
+.seg-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Timezone Select */
+.tz-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fluent-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  max-width: 290px;
+  padding: 0 32px 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fluent-select:hover {
+  background: var(--control-bg-hover);
+}
+
+.fluent-select:focus {
+  outline: none;
+  background: var(--input-bg-focus);
+  border-bottom-color: var(--accent);
+  box-shadow: inset 0 -2px 0 0 var(--accent);
+}
+
+.fluent-select option {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.select-chevron {
+  position: absolute;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   Fluent Mica/Acrylic Cards
+   ========================================================================== */
+
+.fluent-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 15px 18px 17px;
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(var(--surface-blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--surface-blur)) saturate(140%);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  min-height: 28px;
+}
+
+.card-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.005em;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--live-green);
+  box-shadow: 0 0 0 3px rgba(108, 203, 95, 0.18);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.live-dot.is-paused {
+  background: var(--paused-amber);
+  box-shadow: 0 0 0 3px rgba(252, 225, 0, 0.16);
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fluent Buttons */
+.fluent-btn {
+  appearance: none;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, transform 80ms ease;
+}
+
+.fluent-btn:hover {
+  background: var(--control-bg-hover);
+}
+
+.fluent-btn:active {
+  background: var(--control-bg-active);
+  transform: scale(0.985);
+}
+
+.fluent-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.fluent-btn.accent-subtle {
+  background: var(--accent-soft-bg);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.fluent-btn.accent-subtle:hover {
+  background: var(--accent-soft-bg-hover);
+}
+
+.fluent-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-text-on);
+  font-weight: 600;
+}
+
+.fluent-btn.primary:hover {
+  background: var(--accent-hover);
+}
+
+/* ==========================================================================
+   Unified 3-Column Single-Row Equal-Height Layout (46px)
+   ========================================================================== */
+
+.io-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.io-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  user-select: none;
+}
+
+/* Shared 46px Monospace Value Styling */
+.mono-value {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Nanosecond adaptive font size so 29-char datetime fits completely without clipping */
+html[data-precision="ns"] .datetime-value,
+html[data-precision="ns"] .datetime-value.fluent-text-input {
+  font-size: clamp(11.5px, 1.48vw, 13.5px);
+  letter-spacing: -0.025em;
+}
+
+/* ==========================================================================
+   Fluent Input Box (46px height + 2px bottom accent bar on focus)
+   ========================================================================== */
+
+.fluent-input-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 7px;
+  border: 1px solid var(--control-border);
+  border-bottom-color: var(--control-border-bottom);
+  background: var(--input-bg);
+  overflow: hidden;
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fluent-input-box::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+  pointer-events: none;
+}
+
+.fluent-input-box:hover {
+  background: var(--input-bg-hover);
+}
+
+.fluent-input-box:focus-within {
+  background: var(--input-bg-focus);
+  border-bottom-color: transparent;
+}
+
+.fluent-input-box:focus-within::after {
+  transform: scaleX(1);
+}
+
+.fluent-input-box.is-error {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+}
+
+.fluent-input-box.is-error::after {
+  background: var(--error-text);
+  transform: scaleX(1);
+}
+
+.fluent-input-box.compact {
+  height: 36px;
+}
+
+.fluent-text-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.fluent-text-input::placeholder {
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  letter-spacing: 0;
+  color: var(--text-tertiary);
+}
+
+.input-icon-btn {
+  appearance: none;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin-right: 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.input-icon-btn[hidden] {
+  display: none;
+}
+
+.input-icon-btn:hover {
+  background: var(--control-bg-hover);
+  color: var(--text-primary);
+}
+
+.input-icon-btn:active {
+  background: var(--control-bg-active);
+}
+
+.input-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.clear-btn {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.picker-trigger-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.picker-trigger-btn[aria-expanded="true"] {
+  background: var(--accent-soft-bg);
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   Click-to-Copy Result Box (46px height, hover micro-pill, no standalone button)
+   ========================================================================== */
+
+.copy-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 46px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 7px;
+  border: 1px solid var(--result-border);
+  background: var(--result-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    transform 80ms ease;
+}
+
+.copy-box:hover:not(.is-empty):not(.is-error) {
+  background: var(--result-bg-hover);
+  border-color: var(--result-border-hover);
+}
+
+.copy-box:active:not(.is-empty):not(.is-error) {
+  transform: scale(0.992);
+}
+
+.copy-box:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.copy-box.is-empty {
+  cursor: default;
+  color: var(--text-tertiary);
+}
+
+.copy-box.is-empty .value-text {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+.copy-box.is-error {
+  cursor: default;
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.copy-box.is-error .value-text {
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  letter-spacing: 0;
+}
+
+.value-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* Hover / Focus Micro-Pill */
+.copy-pill {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%) translateX(4px);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--accent);
+  background: var(--flyout-bg);
+  border: 1px solid var(--result-border-hover);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.copy-box:not(.is-empty):not(.is-error):hover .copy-pill,
+.copy-box:not(.is-empty):not(.is-error):focus-visible .copy-pill {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* ==========================================================================
+   Custom Fluent Date & Time Picker Popover (Fixed Portal, Viewport-Aware)
+   ========================================================================== */
+
+.picker-popover {
+  position: fixed;
+  z-index: 1000;
+  width: min(444px, calc(100vw - 20px));
+  border-radius: 10px;
+  border: 1px solid var(--flyout-border);
+  background: var(--flyout-bg);
+  box-shadow: var(--flyout-shadow);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: flyoutIn 130ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.picker-popover[hidden] {
+  display: none;
+}
+
+@keyframes flyoutIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.picker-body {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+  align-items: stretch;
+}
+
+/* Calendar Pane */
+.calendar-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cal-nav-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease;
+}
+
+.cal-nav-btn:hover {
+  background: var(--control-bg-hover);
+}
+
+.cal-month-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-mini-select {
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--control-border);
+  background: var(--control-bg);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cal-mini-select option {
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.cal-day-btn {
+  appearance: none;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 110ms ease, color 110ms ease, border-color 110ms ease;
+}
+
+.cal-day-btn:hover {
+  background: var(--control-bg-hover);
+}
+
+.cal-day-btn.is-outside {
+  color: var(--text-tertiary);
+  opacity: 0.6;
+}
+
+.cal-day-btn.is-today {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.cal-day-btn.is-selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text-on);
+  font-weight: 600;
+}
+
+/* Time Wheel Pane */
+.time-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-left: 1px solid var(--card-border);
+  padding-left: 10px;
+}
+
+.time-columns-head {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  height: 28px;
+  align-items: center;
+}
+
+.time-columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  height: 204px;
+}
+
+.time-col {
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+
+.time-col::-webkit-scrollbar {
+  width: 4px;
+}
+
+.time-col::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 99px;
+}
+
+.time-item {
+  appearance: none;
+  flex-shrink: 0;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 100ms ease, color 100ms ease;
+}
+
+.time-item:hover {
+  background: var(--control-bg-hover);
+}
+
+.time-item.is-selected {
+  background: var(--accent);
+  color: var(--accent-text-on);
+  font-weight: 600;
+}
+
+/* Subsecond Row inside Popover */
+.picker-subsecond-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
+}
+
+.picker-subsecond-row[hidden] {
+  display: none;
+}
+
+.subsecond-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.picker-subsecond-row .fluent-input-box {
+  max-width: 196px;
+}
+
+.picker-subsecond-row .fluent-text-input {
+  font-size: 14px;
+}
+
+/* Popover Footer */
+.picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--card-border);
+}
+
+/* ==========================================================================
+   Fluent Toast
+   ========================================================================== */
+
+.fluent-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 1200;
+  transform: translateX(-50%) translateY(0);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(460px, calc(100vw - 32px));
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--toast-border);
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  font-size: 13.5px;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  pointer-events: none;
+  animation: toastIn 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.fluent-toast[hidden] {
+  display: none;
+}
+
+.toast-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--live-green);
+  flex-shrink: 0;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* ==========================================================================
+   Responsive (< 600px)
+   ========================================================================== */
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 14px 12px 20px;
+    gap: 12px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .global-controls {
+    justify-content: space-between;
+  }
+
+  .tz-select-wrap,
+  .fluent-select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .io-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .io-arrow {
+    height: 22px;
+    transform: rotate(90deg);
+  }
+
+  .picker-body {
+    grid-template-columns: 1fr;
+  }
+
+  .time-pane {
+    border-left: none;
+    border-top: 1px solid var(--card-border);
+    padding-left: 0;
+    padding-top: 8px;
+  }
+
+  .time-columns {
+    height: 136px;
+  }
+}

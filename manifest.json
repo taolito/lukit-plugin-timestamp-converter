@@ -1,0 +1,32 @@
+{
+  "id": "timestamp-converter",
+  "name": "时间戳转换",
+  "version": "0.1.0",
+  "description": "Windows 11 Fluent Design 风格的高精度时间戳与日期时间双向转换工具，支持秒 / 毫秒 / 纳秒零精度丢失转换与多时区切换",
+  "author": "taolito",
+  "icon": "icon.svg",
+  "entry": "index.html",
+  "permissions": [
+    "clipboard.write",
+    "theme.get",
+    "fs.read",
+    "fs.write",
+    "ui.notify"
+  ],
+  "features": [
+    {
+      "code": "default",
+      "explain": "高精度时间戳与日期时间双向转换（支持秒 / 毫秒 / 纳秒）",
+      "cmds": [
+        "ts",
+        "timestamp",
+        "时间戳",
+        "time"
+      ],
+      "regexCmds": [
+        "^\\s*-?\\d{10,19}\\s*$",
+        "^\\s*\\d{4}[-/]\\d{1,2}[-/]\\d{1,2}(?:[T\\s]\\d{1,2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,9})?)?(?:Z|z|[+-]\\d{2}:?\\d{2})?)?\\s*$"
+      ]
+    }
+  ]
+}

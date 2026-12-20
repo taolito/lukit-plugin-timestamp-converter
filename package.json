@@ -1,0 +1,12 @@
+{
+  "name": "lukit-plugin-timestamp-converter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "link": "node scripts/dev.mjs --once",
+    "unlink": "node scripts/dev.mjs --unlink",
+    "pack": "node scripts/pack.mjs"
+  }
+}
