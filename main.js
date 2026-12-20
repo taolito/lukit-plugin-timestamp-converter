@@ -325,6 +325,71 @@
     };
   }
 
+
+  const UNIT_SCALE_NS = {
+    s: NS_PER_SEC,
+    ms: NS_PER_MS,
+    ns: 1n,
+  };
+
+  /**
+   * Rescale an integer timestamp string when switching precision:
+   * - Finer unit: append trailing zeros (exact BigInt multiply)
+   * - Coarser unit: drop low digits (truncate toward zero via BigInt division)
+   */
+  function rescaleTimestampString(rawInput, fromUnit, toUnit) {
+    if (fromUnit === toUnit) return rawInput;
+    const trimmed = rawInput.trim();
+    if (!trimmed || !/^-?\d+$/.test(trimmed)) return rawInput;
+
+    let ts;
+    try {
+      ts = BigInt(trimmed);
+    } catch {
+      return rawInput;
+    }
+
+    const fromScale = UNIT_SCALE_NS[fromUnit];
+    const toScale = UNIT_SCALE_NS[toUnit];
+    if (!fromScale || !toScale) return rawInput;
+
+    if (fromScale > toScale) {
+      return (ts * (fromScale / toScale)).toString();
+    }
+    return (ts / (toScale / fromScale)).toString();
+  }
+
+  /**
+   * Rescale a date-time input string when switching precision:
+   * - s: drop fractional digits
+   * - ms: keep/pad 3 fractional digits (.SSS)
+   * - ns: keep/pad 9 fractional digits (.nnnnnnnnn)
+   * Preserves optional explicit timezone suffix (Z / ±HH:MM) if present.
+   */
+  function rescaleDateTimeString(rawInput, toUnit) {
+    const trimmed = rawInput.trim();
+    if (!trimmed) return rawInput;
+    const parsed = parseDateTimeString(trimmed);
+    if (!parsed) return rawInput;
+
+    const tzMatch = trimmed.match(/(Z|z|[+-]\d{2}:?\d{2})$/);
+    const tzSuffix = tzMatch ? tzMatch[1] : "";
+    const sep = trimmed.includes("T") ? "T" : " ";
+
+    const base = `${String(parsed.year).padStart(4, "0")}-${pad2(parsed.month)}-${pad2(
+      parsed.day
+    )}${sep}${pad2(parsed.hour)}:${pad2(parsed.minute)}:${pad2(parsed.second)}`;
+
+    if (toUnit === "s") {
+      return `${base}${tzSuffix}`;
+    }
+    const nanoStr = String(parsed.subNano).padStart(9, "0");
+    if (toUnit === "ms") {
+      return `${base}.${nanoStr.slice(0, 3)}${tzSuffix}`;
+    }
+    return `${base}.${nanoStr}${tzSuffix}`;
+  }
+
   // =========================================================================
   // Lukit SDK Bridge & Host Detection
   // =========================================================================
@@ -748,12 +813,22 @@
     syncPickerSubsecondField();
   }
 
-  function setPrecision(unit, { persist = true } = {}) {
+  function setPrecision(unit, { persist = true, adjustInputs = true } = {}) {
     if (!VALID_UNITS.has(unit)) return;
+    const prevUnit = state.unit;
     state.unit = unit;
     if (persist) {
       state.preferredUnit = unit;
       savePreferences();
+    }
+    if (adjustInputs && prevUnit !== unit) {
+      if (el.tsInput.value.trim()) {
+        el.tsInput.value = rescaleTimestampString(el.tsInput.value, prevUnit, unit);
+      }
+      if (el.dtInput.value.trim()) {
+        el.dtInput.value = rescaleDateTimeString(el.dtInput.value, unit);
+      }
+      updateClearBtnVisibility();
     }
     updatePrecisionUI();
     renderLiveNow(true);
@@ -964,7 +1039,7 @@
       }
 
       lastRoutedInput = trimmed;
-      setPrecision(detectedUnit, { persist: false });
+      setPrecision(detectedUnit, { persist: false, adjustInputs: false });
       el.tsInput.value = trimmed;
       updateClearBtnVisibility();
       convertTsToDt();
@@ -983,7 +1058,7 @@
       }
 
       lastRoutedInput = trimmed;
-      setPrecision(detectedUnit, { persist: false });
+      setPrecision(detectedUnit, { persist: false, adjustInputs: false });
       el.dtInput.value = trimmed;
       updateClearBtnVisibility();
       convertDtToTs();
