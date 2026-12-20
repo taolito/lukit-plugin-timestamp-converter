@@ -3,132 +3,82 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Lukit · 时间戳转换</title>
+    <title>时间戳转换</title>
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
     <div class="mica-backdrop" aria-hidden="true"></div>
 
     <main class="app-shell">
-      <!-- 顶部全局控制栏 -->
+      <!-- 顶部全局控制栏（无冗余标题/图标，左侧精度、右侧自定义时区下拉） -->
       <header class="topbar">
-        <div class="brand">
-          <img src="./icon.svg" alt="Lukit · 时间戳转换" class="brand-icon" />
-          <h1 class="brand-title">Lukit · 时间戳转换</h1>
-        </div>
-
-        <div class="global-controls">
-          <div
-            class="segmented-control"
-            id="precisionControl"
-            role="radiogroup"
-            aria-label="全局时间精度"
+        <div
+          class="segmented-control"
+          id="precisionControl"
+          role="radiogroup"
+          aria-label="全局时间精度"
+        >
+          <button
+            type="button"
+            class="seg-btn"
+            data-unit="s"
+            role="radio"
+            aria-checked="false"
           >
-            <button
-              type="button"
-              class="seg-btn"
-              data-unit="s"
-              role="radio"
-              aria-checked="false"
-            >
-              秒 (s)
-            </button>
-            <button
-              type="button"
-              class="seg-btn active"
-              data-unit="ms"
-              role="radio"
-              aria-checked="true"
-            >
-              毫秒 (ms)
-            </button>
-            <button
-              type="button"
-              class="seg-btn"
-              data-unit="ns"
-              role="radio"
-              aria-checked="false"
-            >
-              纳秒 (ns)
-            </button>
-          </div>
-
-          <div class="tz-select-wrap">
-            <select
-              id="timezoneSelect"
-              class="fluent-select"
-              aria-label="全局目标时区"
-            ></select>
-            <svg
-              class="select-chevron"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M4.25 6.25L8 10L11.75 6.25"
-                stroke="currentColor"
-                stroke-width="1.4"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </div>
+            秒 (s)
+          </button>
+          <button
+            type="button"
+            class="seg-btn active"
+            data-unit="ms"
+            role="radio"
+            aria-checked="true"
+          >
+            毫秒 (ms)
+          </button>
+          <button
+            type="button"
+            class="seg-btn"
+            data-unit="ns"
+            role="radio"
+            aria-checked="false"
+          >
+            纳秒 (ns)
+          </button>
         </div>
+
+        <button
+          type="button"
+          id="timezoneTrigger"
+          class="fluent-combobox-trigger"
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls="timezoneListbox"
+          aria-label="全局目标时区"
+        >
+          <span class="tz-trigger-main">
+            <span class="tz-trigger-label" id="timezoneTriggerLabel">系统时区</span>
+            <span class="tz-system-badge" id="timezoneTriggerSysBadge" hidden>当前系统</span>
+          </span>
+          <svg
+            class="select-chevron"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.25 6.25L8 10L11.75 6.25"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </header>
 
-      <!-- 模块一：当前时间戳 -->
-      <section class="fluent-card" aria-labelledby="card-now-title">
-        <div class="card-header">
-          <div class="card-title-group">
-            <h2 class="card-title" id="card-now-title">当前时间戳</h2>
-            <span class="live-dot" id="liveIndicator" title="实时刷新中"></span>
-          </div>
-          <div class="card-actions">
-            <button
-              type="button"
-              class="fluent-btn"
-              id="togglePauseBtn"
-              aria-pressed="false"
-            >
-              暂停
-            </button>
-            <button type="button" class="fluent-btn accent-subtle" id="fillBelowBtn">
-              填入下方
-            </button>
-          </div>
-        </div>
-
-        <div class="io-grid">
-          <div
-            class="copy-box mono-value"
-            id="nowTimestampBox"
-            role="button"
-            tabindex="0"
-            data-copy-label="当前时间戳"
-            aria-label="点击复制当前时间戳"
-          >
-            <span class="value-text" id="nowTimestampValue">--</span>
-            <span class="copy-pill" aria-hidden="true">点击复制</span>
-          </div>
-
-          <div class="io-arrow" aria-hidden="true">⇄</div>
-
-          <div
-            class="copy-box mono-value datetime-value"
-            id="nowDatetimeBox"
-            role="button"
-            tabindex="0"
-            data-copy-label="当前日期时间"
-            aria-label="点击复制当前日期时间"
-          >
-            <span class="value-text" id="nowDatetimeValue">--</span>
-            <span class="copy-pill" aria-hidden="true">点击复制</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 模块二：时间戳 → 日期时间 -->
+      <!-- 模块一：时间戳 → 日期时间 -->
       <section class="fluent-card" aria-labelledby="card-ts2dt-title">
         <div class="card-header">
           <h2 class="card-title" id="card-ts2dt-title">时间戳 → 日期时间</h2>
@@ -174,7 +124,7 @@
         </div>
       </section>
 
-      <!-- 模块三：日期时间 → 时间戳 -->
+      <!-- 模块二：日期时间 → 时间戳 -->
       <section class="fluent-card" aria-labelledby="card-dt2ts-title">
         <div class="card-header">
           <h2 class="card-title" id="card-dt2ts-title">日期时间 → 时间戳</h2>
@@ -245,7 +195,69 @@
           </div>
         </div>
       </section>
+
+      <!-- 模块三：当前时间戳（位于最下方） -->
+      <section class="fluent-card" aria-labelledby="card-now-title">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 class="card-title" id="card-now-title">当前时间戳</h2>
+            <span class="live-dot" id="liveIndicator" title="实时刷新中"></span>
+          </div>
+          <div class="card-actions">
+            <button
+              type="button"
+              class="fluent-btn"
+              id="togglePauseBtn"
+              aria-pressed="false"
+            >
+              暂停
+            </button>
+            <button type="button" class="fluent-btn accent-subtle" id="fillAboveBtn">
+              填入上方
+            </button>
+          </div>
+        </div>
+
+        <div class="io-grid">
+          <div
+            class="copy-box mono-value"
+            id="nowTimestampBox"
+            role="button"
+            tabindex="0"
+            data-copy-label="当前时间戳"
+            aria-label="点击复制当前时间戳"
+          >
+            <span class="value-text" id="nowTimestampValue">--</span>
+            <span class="copy-pill" aria-hidden="true">点击复制</span>
+          </div>
+
+          <div class="io-arrow" aria-hidden="true">⇄</div>
+
+          <div
+            class="copy-box mono-value datetime-value"
+            id="nowDatetimeBox"
+            role="button"
+            tabindex="0"
+            data-copy-label="当前日期时间"
+            aria-label="点击复制当前日期时间"
+          >
+            <span class="value-text" id="nowDatetimeValue">--</span>
+            <span class="copy-pill" aria-hidden="true">点击复制</span>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <!-- 自定义 Fluent 时区下拉列表（挂载在 body 顶层，彻底兼容 WebView2 / 沙箱 iframe） -->
+    <div
+      class="tz-popover"
+      id="timezonePopover"
+      role="listbox"
+      aria-label="选择目标时区"
+      hidden
+    >
+      <div class="tz-listbox" id="timezoneListbox"></div>
+    </div>
 
     <!-- 自定义 Fluent 下拉日历时间选择弹窗（挂载在 body 顶层防止裁剪） -->
     <div
@@ -257,37 +269,50 @@
       hidden
     >
       <div class="picker-body">
-        <!-- 左侧月历 -->
+        <!-- 左侧月历（无原生 select，完全自绘兼容 WebView2） -->
         <div class="calendar-pane">
           <div class="calendar-nav">
-            <button
-              type="button"
-              class="cal-nav-btn"
-              id="calPrevMonthBtn"
-              aria-label="上个月"
-            >
-              ‹
-            </button>
-            <div class="cal-month-controls">
-              <select
-                id="calYearSelect"
-                class="cal-mini-select"
-                aria-label="选择年份"
-              ></select>
-              <select
-                id="calMonthSelect"
-                class="cal-mini-select"
-                aria-label="选择月份"
-              ></select>
+            <div class="cal-nav-group">
+              <button
+                type="button"
+                class="cal-nav-btn"
+                id="calPrevYearBtn"
+                title="上一年"
+                aria-label="上一年"
+              >
+                «
+              </button>
+              <button
+                type="button"
+                class="cal-nav-btn"
+                id="calPrevMonthBtn"
+                title="上个月"
+                aria-label="上个月"
+              >
+                ‹
+              </button>
             </div>
-            <button
-              type="button"
-              class="cal-nav-btn"
-              id="calNextMonthBtn"
-              aria-label="下个月"
-            >
-              ›
-            </button>
+            <div class="cal-header-label" id="calHeaderLabel">2026年 12月</div>
+            <div class="cal-nav-group">
+              <button
+                type="button"
+                class="cal-nav-btn"
+                id="calNextMonthBtn"
+                title="下个月"
+                aria-label="下个月"
+              >
+                ›
+              </button>
+              <button
+                type="button"
+                class="cal-nav-btn"
+                id="calNextYearBtn"
+                title="下一年"
+                aria-label="下一年"
+              >
+                »
+              </button>
+            </div>
           </div>
 
           <div class="calendar-weekdays" aria-hidden="true">
@@ -321,7 +346,7 @@
       <!-- 可选毫秒/纳秒输入框 -->
       <div class="picker-subsecond-row" id="pickerSubsecondRow" hidden>
         <label class="subsecond-label" for="pickerSubsecondInput" id="pickerSubsecondLabel">
-          毫秒 (000–999，可留空)
+          毫秒 (000–999，留空为 0)
         </label>
         <div class="fluent-input-box compact">
           <input

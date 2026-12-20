@@ -137,9 +137,6 @@
     return `${base}.${String(subNano).padStart(9, "0")}`;
   }
 
-  /**
-   * High-resolution current instant as BigInt nanoseconds.
-   */
   function getNowNanoBigInt() {
     const wallMs = Date.now();
     let subMsNano = 0n;
@@ -205,15 +202,6 @@
     };
   }
 
-  /**
-   * Parses flexible date-time strings:
-   * - 2026-12-20 19:03:17
-   * - 2026/12/20 19:03:17.123
-   * - 2026-12-20T19:03:17.123456789Z
-   * - 2026-12-20T19:03:17+08:00
-   * - 2026-12-20 19:03
-   * - 2026-12-20
-   */
   const DATETIME_RE =
     /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(?:\s*(Z|z|([+-])(\d{2}):?(\d{2})?))?)?$/;
 
@@ -246,7 +234,6 @@
       return null;
     }
 
-    // Validate real calendar day (rejects e.g. 2026-02-30)
     const verify = new Date(Date.UTC(year, month - 1, day));
     if (
       verify.getUTCFullYear() !== year ||
@@ -284,9 +271,6 @@
     };
   }
 
-  /**
-   * Resolves wall-clock (Y,M,D,h,m,s) in an IANA timeZone to UTC epoch seconds.
-   */
   function wallClockToEpochSec(parts, timeZone) {
     const targetWallUtcMs = Date.UTC(
       parts.year,
@@ -302,7 +286,6 @@
       return BigInt(Math.trunc(utcMs / 1000));
     }
 
-    // Two-pass iterative offset convergence handles DST boundaries cleanly
     let guessMs = targetWallUtcMs;
     for (let i = 0; i < 3; i += 1) {
       const zoned = getZonedParts(new Date(guessMs), timeZone);
@@ -363,9 +346,12 @@
 
   const systemTimeZone = getSystemTimeZone();
   const state = {
-    unit: "ms", // Current active precision in this session
-    preferredUnit: "ms", // User's persisted precision preference
-    timeZone: systemTimeZone, // Current active & persisted timezone
+    unit: "ms",
+    preferredUnit: "ms",
+    timeZone: systemTimeZone,
+    timezoneOptions: [],
+    tzOpen: false,
+    tzActiveIndex: 0,
     isPaused: false,
     lastLiveNano: getNowNanoBigInt(),
     hostThemeControlled: false,
@@ -388,27 +374,30 @@
   // =========================================================================
 
   const el = {
-    precisionControl: document.getElementById("precisionControl"),
     segButtons: Array.from(document.querySelectorAll(".seg-btn")),
-    timezoneSelect: document.getElementById("timezoneSelect"),
+    timezoneTrigger: document.getElementById("timezoneTrigger"),
+    timezoneTriggerLabel: document.getElementById("timezoneTriggerLabel"),
+    timezoneTriggerSysBadge: document.getElementById("timezoneTriggerSysBadge"),
+    timezonePopover: document.getElementById("timezonePopover"),
+    timezoneListbox: document.getElementById("timezoneListbox"),
 
-    // Module 1: Now
+    // Current Timestamp (Bottom)
     liveIndicator: document.getElementById("liveIndicator"),
     togglePauseBtn: document.getElementById("togglePauseBtn"),
-    fillBelowBtn: document.getElementById("fillBelowBtn"),
+    fillAboveBtn: document.getElementById("fillAboveBtn"),
     nowTimestampBox: document.getElementById("nowTimestampBox"),
     nowTimestampValue: document.getElementById("nowTimestampValue"),
     nowDatetimeBox: document.getElementById("nowDatetimeBox"),
     nowDatetimeValue: document.getElementById("nowDatetimeValue"),
 
-    // Module 2: Timestamp -> DateTime
+    // Timestamp -> DateTime
     tsInputBox: document.getElementById("tsInputBox"),
     tsInput: document.getElementById("tsInput"),
     clearTsBtn: document.getElementById("clearTsBtn"),
     tsToDtResultBox: document.getElementById("tsToDtResultBox"),
     tsToDtResultValue: document.getElementById("tsToDtResultValue"),
 
-    // Module 3: DateTime -> Timestamp
+    // DateTime -> Timestamp
     dtInputBox: document.getElementById("dtInputBox"),
     dtInput: document.getElementById("dtInput"),
     clearDtBtn: document.getElementById("clearDtBtn"),
@@ -418,10 +407,11 @@
 
     // Custom Fluent DateTime Picker Popover
     pickerPopover: document.getElementById("dtPickerPopover"),
+    calPrevYearBtn: document.getElementById("calPrevYearBtn"),
     calPrevMonthBtn: document.getElementById("calPrevMonthBtn"),
     calNextMonthBtn: document.getElementById("calNextMonthBtn"),
-    calYearSelect: document.getElementById("calYearSelect"),
-    calMonthSelect: document.getElementById("calMonthSelect"),
+    calNextYearBtn: document.getElementById("calNextYearBtn"),
+    calHeaderLabel: document.getElementById("calHeaderLabel"),
     calendarGrid: document.getElementById("calendarGrid"),
     hourWheel: document.getElementById("hourWheel"),
     minuteWheel: document.getElementById("minuteWheel"),
@@ -478,9 +468,7 @@
             state.hostThemeControlled = true;
             applyThemeInfo(theme);
           })
-          .catch(() => {
-            // Fall back to system theme silently
-          });
+          .catch(() => {});
       }
     }
   }
@@ -503,9 +491,7 @@
   function writeLocalPrefs(prefs) {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-    } catch {
-      // Ignore storage quota or sandbox restrictions
-    }
+    } catch {}
   }
 
   async function loadPreferences() {
@@ -516,9 +502,7 @@
         if (data && typeof data === "object") {
           saved = data;
         }
-      } catch {
-        // Fall through to localStorage
-      }
+      } catch {}
     }
 
     if (!saved || (!saved.unit && !saved.timeZone)) {
@@ -543,52 +527,198 @@
     };
     writeLocalPrefs(payload);
     if (isInLukitHost && lukit?.fs?.write) {
-      lukit.fs.write(payload).catch(() => {
-        // localStorage already updated as fallback
-      });
+      lukit.fs.write(payload).catch(() => {});
     }
   }
 
   // =========================================================================
-  // Timezone Dropdown Population
+  // Custom Fluent Timezone Dropdown (WebView2 / Sandboxed Iframe Safe)
   // =========================================================================
 
-  function populateTimeZones() {
+  function buildTimeZoneOptions() {
     const now = new Date();
-    const frag = document.createDocumentFragment();
+    const list = [];
     const seen = new Set();
 
-    // First option: System timezone clearly labeled with live UTC offset
-    const sysOffset = formatUtcOffset(getTimeZoneOffsetMinutes(systemTimeZone, now));
-    const sysOpt = document.createElement("option");
-    sysOpt.value = systemTimeZone;
-    sysOpt.textContent = `系统时区 · ${systemTimeZone} (${sysOffset})`;
-    frag.appendChild(sysOpt);
+    const presetMap = new Map(PRESET_TIMEZONES.map((z) => [z.id, z.label]));
+
+    // 1. Current system timezone always first with isSystem: true
+    list.push({
+      id: systemTimeZone,
+      label: presetMap.get(systemTimeZone) || systemTimeZone,
+      offset: formatUtcOffset(getTimeZoneOffsetMinutes(systemTimeZone, now)),
+      isSystem: true,
+    });
     seen.add(systemTimeZone);
 
-    // If user persisted a custom timezone not in presets, keep it selectable
+    // 2. Persisted custom timezone if not in presets
     if (state.timeZone && !seen.has(state.timeZone) && isValidTimeZone(state.timeZone)) {
-      const customOff = formatUtcOffset(getTimeZoneOffsetMinutes(state.timeZone, now));
-      const opt = document.createElement("option");
-      opt.value = state.timeZone;
-      opt.textContent = `${state.timeZone} (${customOff})`;
-      frag.appendChild(opt);
+      list.push({
+        id: state.timeZone,
+        label: presetMap.get(state.timeZone) || state.timeZone,
+        offset: formatUtcOffset(getTimeZoneOffsetMinutes(state.timeZone, now)),
+        isSystem: false,
+      });
       seen.add(state.timeZone);
     }
 
+    // 3. Remaining presets
     for (const tz of PRESET_TIMEZONES) {
       if (seen.has(tz.id) || !isValidTimeZone(tz.id)) continue;
-      const off = formatUtcOffset(getTimeZoneOffsetMinutes(tz.id, now));
-      const opt = document.createElement("option");
-      opt.value = tz.id;
-      opt.textContent = `${tz.label} (${off})`;
-      frag.appendChild(opt);
+      list.push({
+        id: tz.id,
+        label: tz.label,
+        offset: formatUtcOffset(getTimeZoneOffsetMinutes(tz.id, now)),
+        isSystem: false,
+      });
       seen.add(tz.id);
     }
 
-    el.timezoneSelect.innerHTML = "";
-    el.timezoneSelect.appendChild(frag);
-    el.timezoneSelect.value = state.timeZone;
+    state.timezoneOptions = list;
+  }
+
+  function renderTimeZoneTrigger() {
+    const current =
+      state.timezoneOptions.find((z) => z.id === state.timeZone) || state.timezoneOptions[0];
+    if (!current) return;
+    el.timezoneTriggerLabel.textContent = `${current.label} (${current.offset})`;
+    el.timezoneTriggerSysBadge.hidden = !current.isSystem;
+  }
+
+  function renderTimeZoneList() {
+    const frag = document.createDocumentFragment();
+    state.timezoneOptions.forEach((opt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tz-option";
+      btn.role = "option";
+      btn.dataset.tz = opt.id;
+      btn.dataset.index = String(idx);
+
+      const isSelected = opt.id === state.timeZone;
+      if (isSelected) btn.classList.add("is-selected");
+      if (idx === state.tzActiveIndex) btn.classList.add("is-active");
+      btn.setAttribute("aria-selected", isSelected ? "true" : "false");
+
+      const left = document.createElement("span");
+      left.className = "tz-option-left";
+
+      const nameSpan = document.createElement("span");
+      nameSpan.className = "tz-option-name";
+      nameSpan.textContent = opt.label;
+      left.appendChild(nameSpan);
+
+      if (opt.isSystem) {
+        const badge = document.createElement("span");
+        badge.className = "tz-system-badge";
+        badge.textContent = "当前系统";
+        left.appendChild(badge);
+      }
+
+      const offsetSpan = document.createElement("span");
+      offsetSpan.className = "tz-option-offset";
+      offsetSpan.textContent = opt.offset;
+
+      btn.appendChild(left);
+      btn.appendChild(offsetSpan);
+
+      btn.addEventListener("mouseenter", () => {
+        state.tzActiveIndex = idx;
+        syncTimeZoneActiveHighlight();
+      });
+
+      btn.addEventListener("click", () => {
+        selectTimeZone(opt.id);
+        closeTimeZoneDropdown();
+      });
+
+      frag.appendChild(btn);
+    });
+
+    el.timezoneListbox.innerHTML = "";
+    el.timezoneListbox.appendChild(frag);
+  }
+
+  function syncTimeZoneActiveHighlight() {
+    const items = el.timezoneListbox.querySelectorAll(".tz-option");
+    items.forEach((item, i) => {
+      const active = i === state.tzActiveIndex;
+      item.classList.toggle("is-active", active);
+      if (active) {
+        item.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  function positionTimeZonePopover() {
+    if (!state.tzOpen) return;
+    const anchorRect = el.timezoneTrigger.getBoundingClientRect();
+    const pop = el.timezonePopover;
+    const margin = 10;
+    const gap = 6;
+
+    const targetW = Math.max(anchorRect.width, 320);
+    pop.style.width = `${Math.min(targetW, window.innerWidth - margin * 2)}px`;
+
+    const popRect = pop.getBoundingClientRect();
+    const popW = popRect.width || targetW;
+    const popH = popRect.height || 260;
+
+    const spaceBelow = window.innerHeight - anchorRect.bottom - margin;
+    const spaceAbove = anchorRect.top - margin;
+
+    let top;
+    if (spaceBelow >= popH + gap || spaceBelow >= spaceAbove) {
+      top = Math.min(anchorRect.bottom + gap, window.innerHeight - popH - margin);
+    } else {
+      top = Math.max(margin, anchorRect.top - popH - gap);
+    }
+
+    let left = anchorRect.right - popW;
+    if (left < margin) left = margin;
+    if (left + popW > window.innerWidth - margin) {
+      left = window.innerWidth - popW - margin;
+    }
+
+    pop.style.top = `${Math.round(top)}px`;
+    pop.style.left = `${Math.round(left)}px`;
+  }
+
+  function openTimeZoneDropdown() {
+    if (state.pickerOpen) closePicker();
+    buildTimeZoneOptions();
+    const selIdx = state.timezoneOptions.findIndex((z) => z.id === state.timeZone);
+    state.tzActiveIndex = selIdx >= 0 ? selIdx : 0;
+    renderTimeZoneList();
+
+    state.tzOpen = true;
+    el.timezonePopover.hidden = false;
+    el.timezoneTrigger.setAttribute("aria-expanded", "true");
+
+    requestAnimationFrame(() => {
+      positionTimeZonePopover();
+      const selectedEl = el.timezoneListbox.querySelector(".tz-option.is-selected");
+      if (selectedEl) {
+        selectedEl.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  function closeTimeZoneDropdown() {
+    if (!state.tzOpen) return;
+    state.tzOpen = false;
+    el.timezonePopover.hidden = true;
+    el.timezoneTrigger.setAttribute("aria-expanded", "false");
+  }
+
+  function selectTimeZone(tz) {
+    if (!isValidTimeZone(tz)) return;
+    state.timeZone = tz;
+    savePreferences();
+    renderTimeZoneTrigger();
+    renderLiveNow(true);
+    convertTsToDt();
+    convertDtToTs();
   }
 
   // =========================================================================
@@ -635,7 +765,7 @@
   }
 
   // =========================================================================
-  // Module 1: Live Current Timestamp
+  // Live Current Timestamp (Bottom Card)
   // =========================================================================
 
   let liveTimer = null;
@@ -679,7 +809,7 @@
     }
   }
 
-  function fillBelowFromNow() {
+  function fillAboveFromNow() {
     const currentTs = el.nowTimestampBox.dataset.copyValue || "";
     const currentDt = el.nowDatetimeBox.dataset.copyValue || "";
 
@@ -696,7 +826,7 @@
   }
 
   // =========================================================================
-  // Module 2 & Module 3: Bidirectional Conversion
+  // Bidirectional Conversion Modules
   // =========================================================================
 
   function setCopyBoxState(box, valueEl, { empty, error, value, emptyText }) {
@@ -746,7 +876,6 @@
   function showToast(message) {
     el.toastText.textContent = message;
     el.toast.hidden = false;
-    // Restart animation cleanly
     el.toast.style.animation = "none";
     void el.toast.offsetHeight;
     el.toast.style.animation = "";
@@ -763,18 +892,14 @@
       try {
         await lukit.clipboard.write(text);
         return true;
-      } catch {
-        // Fallback to browser clipboard
-      }
+      } catch {}
     }
 
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       try {
         await navigator.clipboard.writeText(text);
         return true;
-      } catch {
-        // Fallback to execCommand
-      }
+      } catch {}
     }
 
     try {
@@ -827,7 +952,6 @@
     if (!trimmed || trimmed === lastRoutedInput) return;
     if (TRIGGER_KEYWORDS.has(trimmed.toLowerCase())) return;
 
-    // 1. Pure integer timestamp (<=10: s, 11~14: ms, 15~20: ns)
     if (/^-?\d{1,20}$/.test(trimmed)) {
       const digitCount = trimmed.startsWith("-") ? trimmed.length - 1 : trimmed.length;
       let detectedUnit = "ms";
@@ -840,7 +964,6 @@
       }
 
       lastRoutedInput = trimmed;
-      // Session-only precision switch: never overwrite persisted preference
       setPrecision(detectedUnit, { persist: false });
       el.tsInput.value = trimmed;
       updateClearBtnVisibility();
@@ -848,7 +971,6 @@
       return;
     }
 
-    // 2. Date-time string (0 frac: s, 1~3 frac: ms, 4~9 frac: ns)
     const parsed = parseDateTimeString(trimmed);
     if (parsed) {
       let detectedUnit = "s";
@@ -861,7 +983,6 @@
       }
 
       lastRoutedInput = trimmed;
-      // Session-only precision switch: never overwrite persisted preference
       setPrecision(detectedUnit, { persist: false });
       el.dtInput.value = trimmed;
       updateClearBtnVisibility();
@@ -896,46 +1017,11 @@
     buildCol(el.hourWheel, 24, "hour");
     buildCol(el.minuteWheel, 60, "minute");
     buildCol(el.secondWheel, 60, "second");
-
-    // Populate month dropdown (1~12)
-    el.calMonthSelect.innerHTML = "";
-    for (let m = 1; m <= 12; m += 1) {
-      const opt = document.createElement("option");
-      opt.value = String(m);
-      opt.textContent = `${m}月`;
-      el.calMonthSelect.appendChild(opt);
-    }
-  }
-
-  function ensureYearOptions(selectedYear) {
-    const minY = Math.min(1970, selectedYear - 5);
-    const maxY = Math.max(2099, selectedYear + 5);
-    if (
-      el.calYearSelect.dataset.minY === String(minY) &&
-      el.calYearSelect.dataset.maxY === String(maxY)
-    ) {
-      el.calYearSelect.value = String(selectedYear);
-      return;
-    }
-
-    el.calYearSelect.dataset.minY = String(minY);
-    el.calYearSelect.dataset.maxY = String(maxY);
-    const frag = document.createDocumentFragment();
-    for (let y = minY; y <= maxY; y += 1) {
-      const opt = document.createElement("option");
-      opt.value = String(y);
-      opt.textContent = `${y}年`;
-      frag.appendChild(opt);
-    }
-    el.calYearSelect.innerHTML = "";
-    el.calYearSelect.appendChild(frag);
-    el.calYearSelect.value = String(selectedYear);
   }
 
   function renderCalendarGrid() {
     const { viewYear, viewMonth, year, month, day } = state.pickerDraft;
-    ensureYearOptions(viewYear);
-    el.calMonthSelect.value = String(viewMonth);
+    el.calHeaderLabel.textContent = `${viewYear}年 ${pad2(viewMonth)}月`;
 
     const today = getZonedParts(new Date(), state.timeZone);
     const firstWeekday = new Date(Date.UTC(viewYear, viewMonth - 1, 1)).getUTCDay();
@@ -944,7 +1030,6 @@
 
     const frag = document.createDocumentFragment();
 
-    // Leading days from previous month
     for (let i = firstWeekday - 1; i >= 0; i -= 1) {
       const d = prevMonthDays - i;
       const py = viewMonth === 1 ? viewYear - 1 : viewYear;
@@ -952,12 +1037,10 @@
       frag.appendChild(createDayCell(py, pm, d, true, today, year, month, day));
     }
 
-    // Current month days
     for (let d = 1; d <= daysInMonth; d += 1) {
       frag.appendChild(createDayCell(viewYear, viewMonth, d, false, today, year, month, day));
     }
 
-    // Trailing days to complete 42 cells (6 rows)
     const totalCells = firstWeekday + daysInMonth;
     const trailing = totalCells <= 35 ? 35 - totalCells : 42 - totalCells;
     for (let d = 1; d <= trailing; d += 1) {
@@ -1037,7 +1120,6 @@
   function loadDraftFromInputOrNow() {
     const parsed = parseDateTimeString(el.dtInput.value);
     if (parsed) {
-      // If input carried an explicit offset, convert it to the active target timezone for editing
       let displayParts = parsed;
       if (parsed.offsetMinutes !== null) {
         const sec = wallClockToEpochSec(parsed, state.timeZone);
@@ -1119,7 +1201,6 @@
     const margin = 10;
     const gap = 6;
 
-    // Measure popover size
     const popRect = pop.getBoundingClientRect();
     const popW = popRect.width || 444;
     const popH = popRect.height || 340;
@@ -1147,6 +1228,7 @@
   }
 
   function openPicker() {
+    if (state.tzOpen) closeTimeZoneDropdown();
     loadDraftFromInputOrNow();
     syncPickerSubsecondField();
     el.pickerSubsecondInput.value = state.pickerDraft.subStr;
@@ -1156,7 +1238,6 @@
     el.pickerPopover.hidden = false;
     el.dtPickerTrigger.setAttribute("aria-expanded", "true");
 
-    // Position and scroll wheels after layout
     requestAnimationFrame(() => {
       positionPopover();
       syncTimeWheelSelection(true);
@@ -1185,22 +1266,44 @@
       });
     }
 
-    // Timezone select (manual switch persists preference)
-    el.timezoneSelect.addEventListener("change", () => {
-      const tz = el.timezoneSelect.value;
-      if (!isValidTimeZone(tz)) return;
-      state.timeZone = tz;
-      savePreferences();
-      renderLiveNow(true);
-      convertTsToDt();
-      convertDtToTs();
+    // Custom Fluent timezone combobox
+    el.timezoneTrigger.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (state.tzOpen) {
+        closeTimeZoneDropdown();
+      } else {
+        openTimeZoneDropdown();
+      }
     });
 
-    // Module 1 actions
-    el.togglePauseBtn.addEventListener("click", togglePause);
-    el.fillBelowBtn.addEventListener("click", fillBelowFromNow);
+    el.timezoneTrigger.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!state.tzOpen) {
+          openTimeZoneDropdown();
+          return;
+        }
+        const delta = event.key === "ArrowDown" ? 1 : -1;
+        const len = state.timezoneOptions.length;
+        state.tzActiveIndex = (state.tzActiveIndex + delta + len) % len;
+        syncTimeZoneActiveHighlight();
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        if (!state.tzOpen) {
+          openTimeZoneDropdown();
+        } else {
+          const picked = state.timezoneOptions[state.tzActiveIndex];
+          if (picked) selectTimeZone(picked.id);
+          closeTimeZoneDropdown();
+        }
+      }
+    });
 
-    // Module 2 input & clear
+    // Current Timestamp (bottom) actions
+    el.togglePauseBtn.addEventListener("click", togglePause);
+    el.fillAboveBtn.addEventListener("click", fillAboveFromNow);
+
+    // Timestamp -> DateTime input & clear
     el.tsInput.addEventListener("input", () => {
       updateClearBtnVisibility();
       convertTsToDt();
@@ -1213,7 +1316,7 @@
       el.tsInput.focus();
     });
 
-    // Module 3 input & clear & picker trigger
+    // DateTime -> Timestamp input & clear & picker trigger
     el.dtInput.addEventListener("input", () => {
       updateClearBtnVisibility();
       convertDtToTs();
@@ -1235,7 +1338,17 @@
       }
     });
 
-    // Picker navigation
+    // Calendar year/month navigation
+    el.calPrevYearBtn.addEventListener("click", () => {
+      state.pickerDraft.viewYear -= 1;
+      renderCalendarGrid();
+    });
+
+    el.calNextYearBtn.addEventListener("click", () => {
+      state.pickerDraft.viewYear += 1;
+      renderCalendarGrid();
+    });
+
     el.calPrevMonthBtn.addEventListener("click", () => {
       if (state.pickerDraft.viewMonth === 1) {
         state.pickerDraft.viewYear -= 1;
@@ -1253,16 +1366,6 @@
       } else {
         state.pickerDraft.viewMonth += 1;
       }
-      renderCalendarGrid();
-    });
-
-    el.calYearSelect.addEventListener("change", () => {
-      state.pickerDraft.viewYear = Number(el.calYearSelect.value);
-      renderCalendarGrid();
-    });
-
-    el.calMonthSelect.addEventListener("change", () => {
-      state.pickerDraft.viewMonth = Number(el.calMonthSelect.value);
       renderCalendarGrid();
     });
 
@@ -1297,22 +1400,32 @@
       closePicker();
     });
 
-    // Close picker on outside click
+    // Close popovers on outside click
     document.addEventListener("mousedown", (event) => {
-      if (!state.pickerOpen) return;
       if (
-        el.pickerPopover.contains(event.target) ||
-        el.dtPickerTrigger.contains(event.target)
+        state.tzOpen &&
+        !el.timezonePopover.contains(event.target) &&
+        !el.timezoneTrigger.contains(event.target)
       ) {
-        return;
+        closeTimeZoneDropdown();
       }
-      closePicker();
+      if (
+        state.pickerOpen &&
+        !el.pickerPopover.contains(event.target) &&
+        !el.dtPickerTrigger.contains(event.target)
+      ) {
+        closePicker();
+      }
     });
 
-    // Escape key: close picker first, otherwise escape to Lukit host
+    // Escape key: close open popover first, otherwise escape to Lukit host
     window.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      if (state.pickerOpen) {
+      if (state.tzOpen) {
+        event.preventDefault();
+        closeTimeZoneDropdown();
+        el.timezoneTrigger.focus();
+      } else if (state.pickerOpen) {
         event.preventDefault();
         closePicker();
         el.dtPickerTrigger.focus();
@@ -1321,9 +1434,19 @@
       }
     });
 
-    // Reposition popover on viewport resize/scroll
-    window.addEventListener("resize", positionPopover);
-    window.addEventListener("scroll", positionPopover, true);
+    // Reposition popovers on viewport resize/scroll
+    window.addEventListener("resize", () => {
+      positionTimeZonePopover();
+      positionPopover();
+    });
+    window.addEventListener(
+      "scroll",
+      () => {
+        positionTimeZonePopover();
+        positionPopover();
+      },
+      true
+    );
 
     // Click-to-copy boxes
     bindCopyBox(el.nowTimestampBox);
@@ -1348,10 +1471,10 @@
     buildTimeWheels();
     bindEvents();
 
-    // Load persisted user preferences (SDK fs -> localStorage fallback)
     await loadPreferences();
 
-    populateTimeZones();
+    buildTimeZoneOptions();
+    renderTimeZoneTrigger();
     updatePrecisionUI();
     updateClearBtnVisibility();
     startLiveClock();

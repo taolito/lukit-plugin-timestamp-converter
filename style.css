@@ -36,7 +36,7 @@
   --result-border-hover: rgba(0, 103, 192, 0.36);
 
   /* Popover / Flyout (Light) */
-  --flyout-bg: rgba(252, 252, 252, 0.94);
+  --flyout-bg: rgba(252, 252, 252, 0.96);
   --flyout-border: rgba(0, 0, 0, 0.1);
   --flyout-shadow: 0 12px 32px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
 
@@ -100,7 +100,7 @@
     --result-border: rgba(255, 255, 255, 0.085);
     --result-border-hover: rgba(96, 205, 255, 0.45);
 
-    --flyout-bg: rgba(44, 44, 44, 0.94);
+    --flyout-bg: rgba(44, 44, 44, 0.96);
     --flyout-border: rgba(255, 255, 255, 0.11);
     --flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
 
@@ -154,7 +154,7 @@
   --result-border: rgba(255, 255, 255, 0.085);
   --result-border-hover: rgba(96, 205, 255, 0.45);
 
-  --flyout-bg: rgba(44, 44, 44, 0.94);
+  --flyout-bg: rgba(44, 44, 44, 0.96);
   --flyout-border: rgba(255, 255, 255, 0.11);
   --flyout-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.3);
 
@@ -221,53 +221,21 @@ body {
   width: 100%;
   max-width: 960px;
   margin: 0 auto;
-  padding: 18px 20px 24px;
+  padding: 14px 18px 20px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 /* ==========================================================================
-   Top Global Control Bar
+   Top Global Control Bar (Streamlined: Precision Left + Timezone Right)
    ========================================================================== */
 
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  padding: 2px 2px 4px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.brand-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  flex-shrink: 0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
-}
-
-.brand-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
-.global-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -315,19 +283,18 @@ body {
   outline-offset: 1px;
 }
 
-/* Timezone Select */
-.tz-select-wrap {
+/* Custom Fluent Timezone Combobox Trigger */
+.fluent-combobox-trigger {
+  appearance: none;
   position: relative;
   display: inline-flex;
   align-items: center;
-}
-
-.fluent-select {
-  appearance: none;
-  -webkit-appearance: none;
+  justify-content: space-between;
+  gap: 10px;
   height: 36px;
-  max-width: 290px;
-  padding: 0 32px 0 12px;
+  min-width: 240px;
+  max-width: 360px;
+  padding: 0 10px 0 12px;
   border-radius: 7px;
   border: 1px solid var(--control-border);
   border-bottom-color: var(--control-border-bottom);
@@ -339,29 +306,167 @@ body {
   transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.fluent-select:hover {
+.fluent-combobox-trigger:hover {
   background: var(--control-bg-hover);
 }
 
-.fluent-select:focus {
+.fluent-combobox-trigger[aria-expanded="true"],
+.fluent-combobox-trigger:focus-visible {
   outline: none;
   background: var(--input-bg-focus);
   border-bottom-color: var(--accent);
   box-shadow: inset 0 -2px 0 0 var(--accent);
 }
 
-.fluent-select option {
-  background: var(--bg-base);
-  color: var(--text-primary);
+.tz-trigger-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tz-trigger-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tz-system-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-soft-bg);
+  border: 1px solid var(--result-border-hover);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tz-system-badge[hidden] {
+  display: none;
 }
 
 .select-chevron {
-  position: absolute;
-  right: 10px;
+  flex-shrink: 0;
   width: 15px;
   height: 15px;
   color: var(--text-secondary);
-  pointer-events: none;
+  transition: transform 140ms ease;
+}
+
+.fluent-combobox-trigger[aria-expanded="true"] .select-chevron {
+  transform: rotate(180deg);
+}
+
+/* Custom Fluent Timezone Popover Listbox */
+.tz-popover {
+  position: fixed;
+  z-index: 1050;
+  width: 340px;
+  max-width: calc(100vw - 20px);
+  border-radius: 10px;
+  border: 1px solid var(--flyout-border);
+  background: var(--flyout-bg);
+  box-shadow: var(--flyout-shadow);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  padding: 5px;
+  animation: flyoutIn 120ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.tz-popover[hidden] {
+  display: none;
+}
+
+.tz-listbox {
+  max-height: min(300px, calc(100vh - 80px));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+
+.tz-listbox::-webkit-scrollbar {
+  width: 5px;
+}
+
+.tz-listbox::-webkit-scrollbar-thumb {
+  background: var(--control-border);
+  border-radius: 99px;
+}
+
+.tz-option {
+  appearance: none;
+  position: relative;
+  width: 100%;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  padding: 8px 10px 8px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+}
+
+.tz-option:hover,
+.tz-option.is-active {
+  background: var(--control-bg-hover);
+}
+
+.tz-option.is-selected {
+  background: var(--accent-soft-bg);
+  font-weight: 600;
+}
+
+.tz-option.is-selected::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.tz-option-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tz-option-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tz-option-offset {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tz-option.is-selected .tz-option-offset {
+  color: var(--accent);
 }
 
 /* ==========================================================================
@@ -798,18 +903,24 @@ html[data-precision="ns"] .datetime-value.fluent-text-input {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+}
+
+.cal-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .cal-nav-btn {
   appearance: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-primary);
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
@@ -822,28 +933,11 @@ html[data-precision="ns"] .datetime-value.fluent-text-input {
   background: var(--control-bg-hover);
 }
 
-.cal-month-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cal-mini-select {
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid var(--control-border);
-  background: var(--control-bg);
+.cal-header-label {
+  font-size: 13.5px;
+  font-weight: 600;
   color: var(--text-primary);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cal-mini-select option {
-  background: var(--bg-base);
-  color: var(--text-primary);
+  user-select: none;
 }
 
 .calendar-weekdays {
@@ -915,7 +1009,7 @@ html[data-precision="ns"] .datetime-value.fluent-text-input {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-tertiary);
-  height: 28px;
+  height: 26px;
   align-items: center;
 }
 
@@ -1068,8 +1162,8 @@ html[data-precision="ns"] .datetime-value.fluent-text-input {
 
 @media (max-width: 600px) {
   .app-shell {
-    padding: 14px 12px 20px;
-    gap: 12px;
+    padding: 12px 12px 18px;
+    gap: 10px;
   }
 
   .topbar {
@@ -1078,12 +1172,7 @@ html[data-precision="ns"] .datetime-value.fluent-text-input {
     gap: 10px;
   }
 
-  .global-controls {
-    justify-content: space-between;
-  }
-
-  .tz-select-wrap,
-  .fluent-select {
+  .fluent-combobox-trigger {
     width: 100%;
     max-width: none;
   }

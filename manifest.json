@@ -16,7 +16,7 @@
   "features": [
     {
       "code": "default",
-      "explain": "高精度时间戳与日期时间双向转换（支持秒 / 毫秒 / 纳秒）",
+      "explain": "时间戳转换",
       "cmds": [
         "ts",
         "timestamp",
