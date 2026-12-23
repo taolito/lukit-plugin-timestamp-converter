@@ -1536,9 +1536,26 @@
     bindCopyBox(el.tsToDtResultBox);
     bindCopyBox(el.dtToTsResultBox);
 
-    // Host incoming input subscription
+    // Host incoming Protocol v2 enter & input subscriptions
     if (lukit) {
-      lukit.onInput((value) => {
+      lukit.onEnter((ev) => {
+        if (ev && ev.theme) {
+          state.hostThemeControlled = true;
+          applyThemeInfo(ev.theme);
+        }
+        if (ev && ev.input && typeof ev.input.value === "string" && ev.input.value.trim()) {
+          routeHostInput(ev.input.value);
+        } else if (
+          ev &&
+          ev.attachment &&
+          ev.attachment.kind === "text" &&
+          typeof ev.attachment.text === "string" &&
+          ev.attachment.text.trim()
+        ) {
+          routeHostInput(ev.attachment.text);
+        }
+      });
+      lukit.onInput((value, _meta) => {
         routeHostInput(value);
       });
     }
