@@ -1,6 +1,6 @@
 {
   "name": "lukit-plugin-timestamp-converter",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Windows 11 Fluent Design 风格的 Lukit 高精度时间戳转换插件",
   "private": true,
   "type": "module",

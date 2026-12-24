@@ -486,10 +486,6 @@
     pickerSubsecondInput: document.getElementById("pickerSubsecondInput"),
     pickerNowBtn: document.getElementById("pickerNowBtn"),
     pickerConfirmBtn: document.getElementById("pickerConfirmBtn"),
-
-    // Fluent Toast
-    toast: document.getElementById("fluentToast"),
-    toastText: document.getElementById("fluentToastText"),
   };
 
   // =========================================================================
@@ -943,24 +939,8 @@
   }
 
   // =========================================================================
-  // Click-to-Copy & Fluent Toast
+  // Click-to-Copy
   // =========================================================================
-
-  let toastTimer = null;
-
-  function showToast(message) {
-    el.toastText.textContent = message;
-    el.toast.hidden = false;
-    el.toast.style.animation = "none";
-    void el.toast.offsetHeight;
-    el.toast.style.animation = "";
-
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.toast.hidden = true;
-    }, 2000);
-  }
-
   async function copyText(text) {
     if (!text) return false;
     if (isInLukitHost && lukit?.clipboard?.write) {
@@ -997,13 +977,7 @@
     const triggerCopy = async () => {
       const val = box.dataset.copyValue;
       if (!val) return;
-      const ok = await copyText(val);
-      if (ok) {
-        const preview = val.length > 32 ? `${val.slice(0, 32)}…` : val;
-        showToast(`已复制：${preview}`);
-      } else {
-        showToast("复制失败，请检查剪贴板权限");
-      }
+      await copyText(val);
     };
 
     box.addEventListener("click", triggerCopy);
